@@ -1,0 +1,6 @@
+# 运行时依赖
+# 核心应用（robot_application/）仅使用 Python 标准库，无需第三方依赖。
+# Python >= 3.10（使用了 list[Effect]、X | None 等类型注解语法）
+
+# 测试依赖
+pytest>=7.0
