@@ -17,5 +17,3 @@
 - 运行 `python -m pytest -q`，10 个用例全部通过（含题目示例表回归）。
 - 用 `dataclasses.replace` / frozen dataclass 验证 snapshot 隔离约束。
 - 对 AI 给出的 ROS 2 结论，逐条核对日志与命令输出，区分事实 / 推断 / 待验证项。
-
-（注：以上为模板，请按你实际的使用过程补充或删改，确保与真实情况一致。）
