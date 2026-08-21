@@ -37,7 +37,7 @@ python -m venv .venv
 
 ## 3. 未完成项
 
-业务代码、自动化测试和要求文档无未完成项。候选分支及 Draft PR #6 已创建，完整实现与文档已推送至候选分支；PR 暂时保持 Draft，转为 `Ready for review` 尚未执行。
+无。候选分支及 PR #6 已创建，完整实现与文档已推送至候选分支，PR 已转为 `Ready for review`。
 
 ## 4. ROS 2 判断题
 
