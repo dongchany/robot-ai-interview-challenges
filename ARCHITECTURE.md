@@ -2,9 +2,9 @@
 
 ```mermaid
 flowchart TD
-    Models[models.py\nEvent / Effect] --> App[application.py\nRobotApplication + policy state]
-    App --> Caller[调用方 / 未来适配器]
-    Caller -.-> ROS[ROS 2 bridge]
+    Caller[调用方 / 未来适配器] --> App[application.py\nRobotApplication + policy state]
+    App --> Models[models.py\nEvent / Effect]
+    Caller -. Effect 映射 .-> ROS[ROS 2 bridge]
 ```
 
 `models.py` 只定义不可变输入输出数据结构；它不负责业务决策、状态持久化、ROS 2 或硬件调用。
