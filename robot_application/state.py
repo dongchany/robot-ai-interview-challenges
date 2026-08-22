@@ -7,9 +7,14 @@ models.py 以及任何外部调用方都不接触这里的可变状态。
 from dataclasses import dataclass
 from typing import Optional
 
-# 人员在场状态（语义化常量）
-PRESENT = "present"          # 在场
-LEFT_PENDING = "left_pending"  # 已离开，等待超时（absence_timeout_s）确认
+# 全局接待状态（对应 PLAN 状态机：空闲 / 对话中 / 会议中）
+IDLE = "idle"                # 空闲：无对话、无会议
+CONVERSING = "conversing"    # 对话中
+MEETING = "meeting"          # 会议中
+
+# 人员在场状态（对应 PLAN 状态机：有人 / 已离开待确认；另含"不在场"作为初始态）
+PRESENT = "present"          # 有人（在场）
+LEFT_PENDING = "left_pending"  # 已离开待确认，等待超时（absence_timeout_s）
 ABSENT = "absent"            # 不在场（从未出现 / 已确认离场）
 
 

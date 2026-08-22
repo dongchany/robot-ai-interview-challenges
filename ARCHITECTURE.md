@@ -42,20 +42,27 @@ robot_application/application.py  ──使用──▶  models.py, state.py
 | 模块 | 负责 | 不负责 |
 | ---- | ---- | ------ |
 | `models.py` | 定义不可变的 `Event`（输入）与 `Effect`（输出）数据契约 | 任何业务判断、任何 IO |
-| `state.py` | 定义单人接待状态 `PersonState` 与状态常量 | 状态迁移逻辑、输出效果 |
+| `state.py` | 定义全局状态常量（`IDLE/CONVERSING/MEETING`）、人员状态 `PersonState` 与人员状态常量 | 状态迁移逻辑、输出效果 |
 | `application.py` | 状态机编排：事件 → 状态迁移 → 效果；拥有全部可变状态 | 感知、语音合成、ROS 2 通信、相机、任何硬件 SDK |
 | `tests/` | 用公共接口验证业务规则 | 内部状态细节（仅通过行为断言） |
 
 ## 3. 状态归属（谁拥有什么）
 
-- **人员状态**：`RobotApplication._people: Dict[Optional[str], PersonState]` 拥有。
-  - `PersonState.presence`：`present / left_pending / absent`；
-  - `PersonState.greeting_settled`：本次接待过程“迎宾是否已定案”（已迎宾或被抑制）；
-  - `PersonState.left_since`：离开时间戳，用于 10 秒计时。
-- **对话状态**：`_conversation_active`，归 `RobotApplication` 拥有。
-- **会议状态**：`_meeting_active`，归 `RobotApplication` 拥有。
-- **计时逻辑**：由 `TICK` 事件的 `timestamp` 驱动，在 `_on_tick` 中按 `left_since` 计算；不设独立计时器对象。
-- **去重逻辑**：由 `presence + greeting_settled + left_since` 三个字段共同表达，无额外全局标志。
+状态机与 PLAN.md 保持一致，分两层：
+
+**全局接待状态（归 `RobotApplication` 拥有）**：空闲 `IDLE` / 对话中 `CONVERSING` / 会议中 `MEETING`。
+- 由 `_conversation_active`、`_meeting_active` 两个开关组合表达，`_mode()` 统一导出；
+- `CONVERSATION_STARTED/ENDED`、`MEETING_STARTED/ENDED` 驱动其切换；
+- `IDLE` 之外即"忙"，迎宾 / 送客 / 动作一律抑制且不补发。
+
+**人员状态（`RobotApplication._people: Dict[Optional[str], PersonState]` 拥有）**：有人 `PRESENT` / 已离开待确认 `LEFT_PENDING` / 不在场 `ABSENT`（初始态）。
+- `PersonState.greeting_settled`：本次接待过程“迎宾是否已定案”（已迎宾或被抑制）；
+- `PersonState.left_since`：离开时间戳，用于 10 秒计时；
+- 用字典按 `person_id` 隔离，互不串扰。
+
+**计时逻辑**：由 `TICK` 事件的 `timestamp` 驱动，在 `_on_tick` 中按 `left_since` 计算；不设独立计时器对象。
+
+**去重逻辑**：由 `presence + greeting_settled + left_since` 三个字段共同表达，无额外全局标志。
 
 单一状态来源：**所有可变状态都在 `RobotApplication` 实例内部**，无全局可变状态；`snapshot()` 用 `copy.deepcopy` 返回，外部修改不影响内部。
 

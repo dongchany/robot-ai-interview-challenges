@@ -12,7 +12,11 @@ import copy
 from typing import Dict, List, Optional
 
 from .models import Event, Effect
-from .state import PersonState, PRESENT, LEFT_PENDING, ABSENT
+from .state import (
+    PersonState,
+    IDLE, CONVERSING, MEETING,
+    PRESENT, LEFT_PENDING, ABSENT,
+)
 
 # 效果契约（对外可依赖）
 EFFECT_ROBOT_ACTION = "ROBOT_ACTION"
@@ -27,6 +31,7 @@ class RobotApplication:
         # 所有可变状态都归本实例所有，无任何全局可变状态
         self._absence_timeout_s = absence_timeout_s
         self._people: Dict[Optional[str], PersonState] = {}
+        # 全局接待状态：由对话 / 会议两个开关组合表达 IDLE / CONVERSING / MEETING
         self._conversation_active = False
         self._meeting_active = False
 
@@ -57,6 +62,7 @@ class RobotApplication:
         """返回当前状态深拷贝，外部修改返回对象不影响内部状态。"""
         return copy.deepcopy({
             "people": self._people,
+            "mode": self._mode(),
             "conversation_active": self._conversation_active,
             "meeting_active": self._meeting_active,
         })
@@ -72,9 +78,17 @@ class RobotApplication:
             self._people[person_id] = st
         return st
 
+    def _mode(self) -> str:
+        """全局接待状态（对应 PLAN 状态机：IDLE / CONVERSING / MEETING）。"""
+        if self._meeting_active:
+            return MEETING
+        if self._conversation_active:
+            return CONVERSING
+        return IDLE
+
     def _busy(self) -> bool:
-        """对话或会议进行中：此时迎宾 / 送客 / 动作一律抑制。"""
-        return self._conversation_active or self._meeting_active
+        """非空闲（对话或会议进行中）：此时迎宾 / 送客 / 动作一律抑制。"""
+        return self._mode() != IDLE
 
     def _on_person_entered(self, event: Event) -> List[Effect]:
         person = self._person(event.person_id)
