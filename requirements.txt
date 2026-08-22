@@ -1,0 +1,3 @@
+# requirements
+
+pytest>=7.0,<10.0
