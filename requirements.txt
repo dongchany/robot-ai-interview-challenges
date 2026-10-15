@@ -1,0 +1,66 @@
+# =====================
+# Core Python Environment
+# =====================
+
+python-dotenv==1.0.1
+
+
+# =====================
+# LangChain AI Framework
+# =====================
+
+langchain==0.3.7
+langchain-core==0.3.15
+langchain-community==0.3.7
+
+
+# =====================
+# LangSmith Monitoring
+# =====================
+
+langsmith==0.1.147
+
+
+# =====================
+# OpenAI Model Support
+# =====================
+
+langchain-openai==0.2.8
+openai==1.54.3
+
+
+# =====================
+# Data Validation
+# =====================
+
+pydantic==2.9.2
+
+
+# =====================
+# UUID Dependency
+# =====================
+
+uuid-utils==0.9.0
+
+
+# =====================
+# Testing
+# =====================
+
+pytest==8.3.3
+pytest-cov==5.0.0
+
+
+# =====================
+# Async Support
+# =====================
+
+aiohttp==3.10.10
+
+
+# =====================
+# Utilities
+# =====================
+
+requests==2.32.3
+tqdm==4.66.6
