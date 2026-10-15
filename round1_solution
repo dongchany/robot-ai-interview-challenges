@@ -1,0 +1,139 @@
+from dataclasses import dataclass
+from typing import Optional, List, Dict
+from copy import deepcopy
+
+
+@dataclass(frozen=True)
+class Event:
+    event_type: str
+    timestamp: float
+    person_id: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class Effect:
+    effect_type: str
+    value: str
+    reason: str
+
+
+class _PersonState:
+    """私有内部状态，仅RobotApplication内部使用"""
+    def __init__(self):
+        self.has_greeted: bool = False
+        self.left_timestamp: Optional[float] = None
+        self.has_done_goodbye: bool = False
+        self.in_session: bool = False
+
+
+class RobotApplication:
+    def __init__(self, absence_timeout_s: float = 10.0):
+        self._absence_timeout_s: float = absence_timeout_s
+        self._person_state_map: Dict[str, _PersonState] = {}
+
+    def handle_event(self, event: Event) -> List[Effect]:
+        """处理输入事件，仅返回本次事件新生成的效果"""
+        new_effects: List[Effect] = []
+        ev_type = event.event_type
+        ts = event.timestamp
+        pid = event.person_id
+
+        # 会话 / 会议开始
+        if ev_type in ("CONVERSATION_STARTED", "MEETING_STARTED"):
+            if pid is not None and pid in self._person_state_map:
+                self._person_state_map[pid].in_session = True
+            return new_effects
+
+        # 会话 / 会议结束
+        if ev_type in ("CONVERSATION_ENDED", "MEETING_ENDED"):
+            if pid is not None and pid in self._person_state_map:
+                self._person_state_map[pid].in_session = False
+            return new_effects
+
+        # 人员进入事件 PERSON_ENTERED
+        if ev_type == "PERSON_ENTERED":
+            if pid is None:
+                return new_effects
+            if pid not in self._person_state_map:
+                person_state = _PersonState()
+                self._person_state_map[pid] = person_state
+            else:
+                person_state = self._person_state_map[pid]
+                person_state.left_timestamp = None  # 再次进入，清除离开时间
+
+            # 规则3：会话/会议期间，不执行迎宾
+            if person_state.in_session:
+                return new_effects
+            # 规则2：同一次在场，不重复迎宾
+            if not person_state.has_greeted:
+                new_effects.append(Effect(
+                    effect_type="wave_hand",
+                    value="",
+                    reason="idle, person enter trigger welcome"
+                ))
+                new_effects.append(Effect(
+                    effect_type="speak",
+                    value="欢迎光临",
+                    reason="idle, person enter trigger welcome"
+                ))
+                person_state.has_greeted = True
+            return new_effects
+
+        # 人员离开事件 PERSON_LEFT
+        if ev_type == "PERSON_LEFT":
+            if pid is None:
+                return new_effects
+            if pid not in self._person_state_map:
+                return new_effects
+            person_state = self._person_state_map[pid]
+            person_state.left_timestamp = ts
+            return new_effects
+
+        # TICK事件：超时送客逻辑
+        if ev_type == "TICK":
+            for p_id, p_state in self._person_state_map.items():
+                # 满足条件：已经离开，未送客，不在会话中
+                if p_state.left_timestamp is not None and not p_state.has_done_goodbye and not p_state.in_session:
+                    time_elapsed = ts - p_state.left_timestamp
+                    if time_elapsed >= self._absence_timeout_s:
+                        new_effects.append(Effect(
+                            effect_type="send_off",
+                            value="",
+                            reason=f"person left over {self._absence_timeout_s}s trigger send‑off"
+                        ))
+                        p_state.has_done_goodbye = True
+                        # 规则6：完成离场确认，重置状态，下次进入视为新接待
+                        p_state.has_greeted = False
+                        p_state.left_timestamp = None
+            return new_effects
+
+        return new_effects
+
+    def snapshot(self):
+        """返回深拷贝快照，外部修改返回对象，不会改变内部状态"""
+        return deepcopy(self._person_state_map)
+
+
+def sample_test():
+    """题目样例时序测试用例"""
+    app = RobotApplication(absence_timeout_s=10.0)
+    test_sequence = [
+        (0,  "PERSON_ENTERED",      "p1"),
+        (1,  "PERSON_ENTERED",      "p1"),
+        (2,  "CONVERSATION_STARTED","p1"),
+        (3,  "PERSON_ENTERED",      "p1"),
+        (4,  "CONVERSATION_ENDED",  "p1"),
+        (5,  "PERSON_LEFT",         "p1"),
+        (14, "TICK",                "p1"),
+        (15, "TICK",                "p1"),
+        (16, "TICK",                "p1"),
+        (20, "PERSON_ENTERED",      "p1"),
+    ]
+    for t, event_name, person_id in test_sequence:
+        evt = Event(event_type=event_name, timestamp=float(t), person_id=person_id)
+        output = app.handle_event(evt)
+        print(f"t={t:2d} | {event_name:<24} | output = {output}")
+
+
+if __name__ == "__main__":
+    sample_test()
